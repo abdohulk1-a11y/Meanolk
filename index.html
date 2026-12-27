@@ -48,6 +48,16 @@ footer span{display:block;font-weight:400;font-size:.85rem}
 #bar[hidden]{display:none}
 #send{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:640px;margin:auto;border:0;border-radius:14px;background:var(--wa);color:#06291a;font:900 1.05rem Cairo,Tahoma,sans-serif;padding:14px 18px}
 #send em{font-style:normal;font-weight:700;font-size:.95rem}
+#preview{width:min(92vw,420px);max-height:85vh;border:0;border-radius:18px;padding:20px;background:var(--card);color:var(--ink)}
+#preview::backdrop{background:rgba(21,48,42,.7)}
+#preview h2{margin:0 0 8px}
+#plist{list-style:none;margin:0;padding:0}
+#plist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600}
+#ptotal{font-size:1.25rem;font-weight:900;color:var(--chili)}
+#preview button{width:100%;border-radius:12px;padding:12px;margin-top:8px;font:900 1rem Cairo,Tahoma,sans-serif}
+#confirm{border:0;background:var(--wa);color:#06291a}
+#asImage{border:0;background:var(--forest);color:#f5efe4}
+#back{border:1px solid var(--line);background:var(--ground);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -63,7 +73,15 @@ footer span{display:block;font-weight:400;font-size:.85rem}
 <nav><div class="wrap" id="nav"></div></nav>
 <main id="main"></main>
 <footer>الأسعار بالجنيه السوداني<span>اختر أصنافك ثم أرسل الطلب بالواتساب</span></footer>
-<div id="bar" hidden><button id="send" type="button"><span id="sendTotal"></span><em>أرسل الطلب بالواتساب</em></button></div>
+<div id="bar" hidden><button id="send" type="button"><span id="sendTotal"></span><em>معاينة الطلب</em></button></div>
+<dialog id="preview">
+  <h2>معاينة الطلب</h2>
+  <ul id="plist"></ul>
+  <p id="ptotal"></p>
+  <button id="confirm" type="button">تأكيد وإرسال بالواتساب</button>
+  <button id="asImage" type="button">إرسال كصورة</button>
+  <button id="back" type="button">تعديل الطلب</button>
+</dialog>
 <script>
 // عدّل الأقسام والأصناف هنا: [الاسم، السعر، الوصف]
 const P=id=>`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`;
@@ -115,6 +133,21 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{
 }),{rootMargin:'-40% 0px -55% 0px'});
 document.querySelectorAll('section').forEach(s=>io.observe(s));
 const PHONE='249918568018';
+const preview=document.getElementById('preview');
+send.onclick=()=>{
+  document.getElementById('plist').innerHTML=Object.entries(cart).map(([n,i])=>`<li><span>${i.q} × ${n}</span><b>${fmt(i.q*i.price)}</b></li>`).join('');
+  document.getElementById('ptotal').textContent=`الإجمالي: ${fmt(total())} ج.س`;
+  preview.showModal();
+};
+document.getElementById('back').onclick=()=>preview.close();
+document.getElementById('confirm').onclick=()=>{
+  preview.close();
+  const lines=Object.entries(cart).map(([n,i])=>`${i.q} × ${n} = ${fmt(i.q*i.price)}`);
+  const t=new Date(), z=n=>String(n).padStart(2,'0');
+  const date=`${z(t.getDate())}/${z(t.getMonth()+1)}/${t.getFullYear()}`, time=`${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`;
+  const no=`${String(t.getFullYear()).slice(2)}${z(t.getMonth()+1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}`;
+  location.href=`https://wa.me/${PHONE}?text=`+encodeURIComponent(`طلب رقم: ${no}\nالتاريخ: ${date}\nالزمن: ${time}\n\n${lines.join('\n')}\nالإجمالي: ${fmt(total())} ج.س`);
+};
 function drawOrder(){
   const t=new Date(), z=n=>String(n).padStart(2,'0');
   const date=`${z(t.getDate())}/${z(t.getMonth()+1)}/${t.getFullYear()}`, time=`${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`;
@@ -142,7 +175,7 @@ function drawOrder(){
   text(`الإجمالي: ${fmt(total())} ج.س`,W/2,y+30,42,'#15302a','center');
   return {c,no};
 }
-send.onclick=async()=>{
+document.getElementById('asImage').onclick=async()=>{
   await document.fonts.ready;
   const {c,no}=drawOrder();
   c.toBlob(async blob=>{
