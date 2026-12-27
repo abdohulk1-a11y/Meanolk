@@ -115,12 +115,47 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{
 }),{rootMargin:'-40% 0px -55% 0px'});
 document.querySelectorAll('section').forEach(s=>io.observe(s));
 const PHONE='249918568018';
-send.onclick=()=>{
-  const lines=Object.entries(cart).map(([n,i])=>`${i.q} × ${n} = ${fmt(i.q*i.price)}`);
+function drawOrder(){
   const t=new Date(), z=n=>String(n).padStart(2,'0');
   const date=`${z(t.getDate())}/${z(t.getMonth()+1)}/${t.getFullYear()}`, time=`${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}`;
   const no=`${String(t.getFullYear()).slice(2)}${z(t.getMonth()+1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}`;
-  location.href=`https://wa.me/${PHONE}?text=`+encodeURIComponent(`طلب رقم: ${no}\nالتاريخ: ${date}\nالزمن: ${time}\n\n${lines.join('\n')}\nالإجمالي: ${fmt(total())} ج.س`);
+  const items=Object.entries(cart), W=800, H=420+items.length*105;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  const text=(s,px,py,size=30,color='#1c2622',align='right')=>{
+    x.font=`700 ${size}px Cairo,Tahoma,sans-serif`; x.fillStyle=color; x.textAlign=align; x.direction='rtl'; x.fillText(s,px,py);
+  };
+  const line=y=>{x.fillStyle='#e6dccb'; x.fillRect(40,y,W-80,3)};
+  x.fillStyle='#fffdf8'; x.fillRect(0,0,W,H);
+  x.fillStyle='#15302a'; x.fillRect(0,0,W,130);
+  text('طلب جديد',W/2,85,48,'#f5efe4','center');
+  text(`رقم الطلب: \u2066${no}\u2069`,W-40,185);
+  text(`التاريخ: ${date}`,W-40,230);
+  text(`الزمن: ${time}`,W-40,275);
+  line(300);
+  let y=350;
+  items.forEach(([n,i])=>{
+    text(`${i.q} × ${n}`,W-40,y,32);
+    text(`${fmt(i.q*i.price)} ج.س`,40,y+40,30,'#b5402b','left');
+    line(y+58); y+=105;
+  });
+  text(`الإجمالي: ${fmt(total())} ج.س`,W/2,y+30,42,'#15302a','center');
+  return {c,no};
+}
+send.onclick=async()=>{
+  await document.fonts.ready;
+  const {c,no}=drawOrder();
+  c.toBlob(async blob=>{
+    const file=new File([blob],`order-${no}.png`,{type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){
+      try{ await navigator.share({files:[file]}); return; }
+      catch(e){ if(e.name==='AbortError') return; }
+    }
+    // المتصفح ما بيدعم المشاركة: نزّل الصورة وافتح محادثة المطعم
+    const link=document.createElement('a'); link.href=URL.createObjectURL(blob); link.download=file.name; link.click();
+    alert('تم تنزيل صورة الطلب. أرفقها في محادثة المطعم.');
+    location.href=`https://wa.me/${PHONE}`;
+  },'image/png');
 };
 </script>
 </body>
