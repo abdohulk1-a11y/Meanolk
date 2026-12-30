@@ -83,15 +83,11 @@ footer span{display:block;font-weight:400;font-size:.85rem}
   <button id="back" type="button">تعديل الطلب</button>
 </dialog>
 <script>
-// عدّل الأقسام والأصناف هنا: [الاسم، السعر، الوصف]
-const P=id=>`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`;
-const menu=[
- {name:"الكسرة والملاح",img:P(32623827),items:[["كسرة بملاح روب",4000,"روب مع ويكة"],["كسرة بملاح تقلية",4500,"لحمة مفرومة وصلصة"],["كسرة بملاح أم رقيقة",4000,""],["كسرة بملاح نعيمية",4000,"روب ودكوة"]]},
- {name:"العصيدة والقراصة",img:P(33082342),items:[["عصيدة بملاح التقلية",4500,""],["قراصة بالدمعة",6000,"دمعة لحم"],["فتة سودانية",4000,""]]},
- {name:"المشويات",img:P(28902897),items:[["أقاشي",7000,"لحم مشوي بالشطة"],["شية ضأن",12000,"نص كيلو"],["كمونية",6000,""]]},
- {name:"الفطور",img:P(5191842),items:[["فول بالزيت والجبنة",2500,""],["طعمية",1500,""],["بيض مقلي",2000,""]]},
- {name:"المشروبات",img:P(32566391),items:[["كركدي",1000,""],["تبلدي",1200,""],["عرديب",1000,""],["حلو مر",1500,""],["شاي بلبن",800,""],["جبنة سودانية",1500,"قهوة بالبهارات"]]}
-];
+(async()=>{
+// الأصناف والأسعار في ملف menu.json
+let menu;
+try{ menu=await (await fetch('menu.json',{cache:'no-store'})).json(); }
+catch(e){ document.getElementById('main').textContent='تعذر تحميل المنيو. حدّث الصفحة.'; return; }
 const nav=document.getElementById('nav'), main=document.getElementById('main');
 const fmt=n=>n.toLocaleString('en-US');
 menu.forEach((cat,i)=>{
@@ -190,6 +186,7 @@ document.getElementById('asImage').onclick=async()=>{
     location.href=`https://wa.me/${PHONE}`;
   },'image/png');
 };
+})();
 </script>
 </body>
 </html>

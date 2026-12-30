@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تعديل الأسعار</title>
+<style>
+body{margin:0 auto;max-width:560px;padding:16px;font-family:Tahoma,sans-serif;background:#f5efe4;color:#1c2622}
+input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid #cfc4ae}
+.r{display:flex;gap:6px;margin:6px 0}
+.r .n{flex:1;min-width:0}
+.r .p{width:90px}
+button{background:#fffdf8;font-weight:700}
+#save{width:100%;background:#15302a;color:#fff;margin-top:8px}
+#token{width:100%;box-sizing:border-box}
+#msg{font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<h1>تعديل الأسعار</h1>
+<div id="list">جارٍ التحميل…</div>
+<h3>للحفظ</h3>
+<input id="token" type="password" placeholder="الصق رمز GitHub (Token) هنا" autocomplete="current-password">
+<button id="save" type="button">حفظ التعديلات</button>
+<p id="msg"></p>
+<script>
+const API='https://api.github.com/repos/abdohulk1-a11y/Meanolk/contents/menu.json';
+const $=id=>document.getElementById(id);
+let menu;
+const el=(tag,props={})=>Object.assign(document.createElement(tag),props);
+function render(){
+  $('list').textContent='';
+  menu.forEach(cat=>{
+    $('list').append(el('h2',{textContent:cat.name}));
+    cat.items.forEach((it,i)=>{
+      const row=el('div',{className:'r'});
+      const n=el('input',{className:'n',value:it[0],placeholder:'الصنف'});
+      const p=el('input',{className:'p',type:'number',inputMode:'numeric',min:0,value:it[1],placeholder:'السعر'});
+      const x=el('button',{textContent:'✕',ariaLabel:'حذف'});
+      n.oninput=()=>it[0]=n.value.replace(/[<>"`]/g,'');
+      p.oninput=()=>it[1]=Number(p.value);
+      x.onclick=()=>{ if(x.textContent==='حذف؟'){cat.items.splice(i,1); render();} else x.textContent='حذف؟'; };
+      row.append(n,p,x); $('list').append(row);
+    });
+    const add=el('button',{textContent:'+ إضافة صنف'});
+    add.onclick=()=>{cat.items.push(['',0,'']); render();};
+    $('list').append(add);
+  });
+}
+fetch('menu.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{menu=d; render();})
+  .catch(()=>$('list').textContent='تعذر تحميل المنيو.');
+$('save').onclick=async()=>{
+  const token=$('token').value.trim(), msg=t=>$('msg').textContent=t;
+  if(!menu) return;
+  if(!token) return msg('الصق الرمز أولاً.');
+  if(menu.some(c=>c.items.some(i=>!i[0].trim()||!(i[1]>0)))) return msg('في صنف بدون اسم أو سعر.');
+  const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
+  $('save').disabled=true; msg('جارٍ الحفظ…');
+  try{
+    const old=await fetch(API,{headers,cache:'no-store'});
+    if(!old.ok) throw new Error(old.status);
+    const {sha}=await old.json();
+    const bytes=new TextEncoder().encode(JSON.stringify(menu,null,1));
+    const res=await fetch(API,{method:'PUT',headers,body:JSON.stringify({message:'تحديث الأسعار',sha,content:btoa(String.fromCharCode(...bytes))})});
+    if(!res.ok) throw new Error(res.status);
+    msg('تم الحفظ ✅ يظهر في المنيو بعد دقيقة أو دقيقتين.');
+  }catch(e){ msg(`فشل الحفظ (${e.message}). راجع الرمز وصلاحياته.`); }
+  $('save').disabled=false;
+};
+</script>
+</body>
+</html>
